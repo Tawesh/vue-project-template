@@ -1,0 +1,86 @@
+@use './variables.scss';
+@use './reset.scss';
+@use './transition.scss';
+
+/* Naive UI ConfigProvider 根节点占满视口，保证内部布局高度 100% 生效 */
+.n-config-provider {
+  height: 100%;
+}
+
+/* NProgress 进度条颜色跟随主题 */
+#nprogress .bar {
+  height: 2px !important;
+  background: var(--app-primary) !important;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 页面通用卡片与布局工具类 */
+.app-card,
+.filter-card,
+.table-card {
+  background: var(--app-card-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  box-shadow: var(--app-shadow);
+}
+
+.filter-card {
+  padding: 16px 16px 0;
+  margin-bottom: 16px;
+}
+
+.table-card {
+  padding: 16px;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+
+  &__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--app-text);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.filter-form {
+  .n-form-item {
+    margin-bottom: 16px !important;
+  }
+}
+
+/* 表格操作按钮紧凑一些 */
+.table-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}

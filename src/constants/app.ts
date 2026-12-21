@@ -1,0 +1,16 @@
+export const APP_TITLE = import.meta.env.VITE_APP_TITLE || 'Vue Admin Template'
+
+/** localStorage key 统一前缀，避免与同域其他应用冲突 */
+export const STORAGE_PREFIX = 'vue-admin-template:'
+
+export const STORAGE_KEYS = {
+  TOKEN: 'token',
+  THEME: 'theme',
+  SIDEBAR_COLLAPSED: 'sidebar-collapsed',
+} as const
+
+export const HOME_PATH = '/dashboard'
+export const LOGIN_PATH = '/login'
+
+export const DEFAULT_PAGE_SIZE = 10
+export const PAGE_SIZES = [10, 20, 50, 100]
