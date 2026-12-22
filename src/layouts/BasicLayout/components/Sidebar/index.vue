@@ -3,6 +3,7 @@ import { computed, h } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { MenuOption } from 'naive-ui'
 import AppIcon from '@/components/AppIcon/index.vue'
+import { APP_VERSION } from '@/constants'
 import { useAppStore, usePermissionStore } from '@/stores'
 import type { AppRouteRecordRaw } from '@/types'
 import SidebarLogo from './SidebarLogo.vue'
@@ -99,6 +100,9 @@ function handleSelect(key: string | number): void {
         @update:value="handleSelect"
       />
     </div>
+    <div class="sidebar__footer" :title="'当前版本 v' + APP_VERSION">
+      <span class="sidebar__version">v{{ APP_VERSION }}</span>
+    </div>
   </aside>
 </template>
 
@@ -135,6 +139,31 @@ function handleSelect(key: string | number): void {
 
   :deep(.n-menu--collapsed .n-menu-item-content) {
     margin: 0 8px;
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    flex-shrink: 0;
+    padding: 0 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  &__version {
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.38);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+    user-select: none;
+  }
+
+  &.is-collapsed &__version {
+    font-size: 10px;
   }
 }
 </style>

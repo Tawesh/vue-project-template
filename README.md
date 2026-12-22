@@ -9,6 +9,7 @@
 - **列表页规范**：统一的筛选区、工具栏、分页表格、弹窗表单，配合 `useTable` 减少重复代码
 - **布局能力**：可折叠侧边栏、面包屑、多标签页（右键菜单：刷新 / 关闭其他 / 关闭全部）、页面缓存 keep-alive
 - **主题切换**：亮 / 暗主题（CSS 变量 + Naive UI `darkTheme`），偏好持久化到 localStorage
+- **版本号**：版本号统一来源于 `package.json` 的 `version`，构建时自动注入并展示在侧边栏底部与登录页
 - **内置 Mock**：基于 axios adapter 的内存 Mock，无额外服务，开箱即用；环境变量一键切换真实后端
 - **工程化**：TypeScript 严格模式、路径别名 `@`、ESLint 风格自动导入（Vue / Vue Router / Pinia API 无需手动 import，Naive UI 组件自动按需注册）
 
@@ -172,6 +173,18 @@ vue-project-template/
 ### 6. 图标
 
 - 图标统一通过 `<AppIcon name="PeopleOutline" :size="16" />` 使用，名称必须在 `src/components/AppIcon/icons.ts` 的白名单中注册；菜单管理表单的图标下拉也来自该白名单。
+
+### 7. 版本号
+
+- 唯一来源为 `package.json` 的 `version` 字段（当前 `1.0.0`）；`vite.config.ts` 在构建 / 开发时通过 `define` 注入全局常量 `__APP_VERSION__`。
+- 业务代码统一使用 `src/constants/app.ts` 导出的 `APP_VERSION` 常量（如 `import { APP_VERSION } from '@/constants'`），禁止硬编码版本号。
+- 默认展示位置：登录页底部、侧边栏底部版本标识；升级版本只需更新 `package.json` 的 `version` 并重新构建：
+
+```bash
+# 按语义化版本推进版本号（patch / minor / major），并以新版本重新构建
+npm version patch --no-git-tag-version
+npm run build
+```
 
 ## 部署
 

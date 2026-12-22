@@ -35,6 +35,7 @@
 8. **权限标识命名**：`模块:资源:动作`，如 `system:user:list|add|edit|delete|resetPwd`、`system:role:list|add|edit|delete|assign`、`system:menu:list|add|edit|delete`、`system:dict:list|add|edit|delete`、`dashboard:view`。新增权限需同步：路由 `meta.permission` → Mock 菜单 `db.ts` 的 `seedMenus`（菜单 / 按钮节点）→ 角色 `menuIds`（或真实后端菜单与角色配置）。`admin` 角色通过通配 `*:*:*` 放行，其他角色的权限由 `menuIds` 关联节点的 `permission` 汇总而来。
 9. **HTTP 方法语义**：Mock 与 API 约定为 `GET` 查询、`POST` 新增、`PUT` 更新（含状态切换）、`DELETE` 删除；分页参数 `page` / `pageSize`，分页返回 `{ list, total }`。
 10. **类型**：新增数据结构先在 `src/types/` 定义并在 `types/index.ts` 导出，禁止用 `any` 绕过类型检查；运行 `npm run type-check` 必须通过。
+11. **版本号**：唯一来源为 `package.json` 的 `version`（由 `vite.config.ts` 注入全局常量 `__APP_VERSION__`），业务代码统一使用 `@/constants` 导出的 `APP_VERSION`，禁止硬编码版本号；发版时更新 `package.json` 的 `version` 并重新构建，新增展示位置同样引用 `APP_VERSION`。
 
 ## 4. 常见任务
 
@@ -141,3 +142,4 @@ const emit = defineEmits<{ success: [] }>()
 - 布局与标签页：`src/layouts/BasicLayout/`
 - 主题覆盖：`src/config/theme.ts`、`src/plugins/naive.ts`
 - 图标白名单：`src/components/AppIcon/icons.ts`
+- 版本号：`package.json`（version）、`vite.config.ts`（define 注入）、`src/constants/app.ts`（APP_VERSION）、侧边栏底部与登录页

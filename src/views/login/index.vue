@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useMessage, type FormInst, type FormRules } from 'naive-ui'
 import AppIcon from '@/components/AppIcon/index.vue'
 import logoUrl from '@/assets/images/logo.svg'
-import { HOME_PATH } from '@/constants'
+import { APP_VERSION, HOME_PATH } from '@/constants'
 import { useUserStore } from '@/stores'
 
 defineOptions({ name: 'Login' })
@@ -108,7 +108,7 @@ async function handleLogin(): Promise<void> {
         </ul>
       </div>
 
-      <p class="login-hero__footer">© 2026 Vue Admin Template. All rights reserved.</p>
+      <p class="login-hero__footer">© 2026 Vue Admin Template · v{{ APP_VERSION }}</p>
     </section>
 
     <section class="login-panel">
@@ -171,6 +171,7 @@ async function handleLogin(): Promise<void> {
           </div>
         </div>
       </div>
+      <p class="login-panel__version">Vue Admin Template v{{ APP_VERSION }}</p>
     </section>
   </div>
 </template>
@@ -305,10 +306,18 @@ async function handleLogin(): Promise<void> {
 
 .login-panel {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   flex: 1;
   padding: 32px 24px;
+
+  &__version {
+    margin: 16px 0 0;
+    font-size: 12px;
+    color: var(--app-text-secondary);
+    letter-spacing: 0.2px;
+  }
 }
 
 .login-card {
