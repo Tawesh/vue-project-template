@@ -6,10 +6,12 @@ import {
   updateProfileApi,
 } from '@/api/modules/auth'
 import type { LoginParams, ProfilePayload, UserInfo } from '@/types'
-import { getToken, removeToken, setToken } from '@/utils/auth'
+import { getTenantCode, getToken, removeToken, setTenantCode, setToken } from '@/utils/auth'
 
 interface UserState {
   token: string
+  /** 当前（或最近一次）登录的租户编码 */
+  tenantCode: string
   userInfo: UserInfo | null
 }
 
@@ -19,6 +21,7 @@ const ALL_PERMISSION = '*:*:*'
 export const useUserStore = defineStore('user', {
   state: (): UserState => ({
     token: getToken(),
+    tenantCode: getTenantCode(),
     userInfo: null,
   }),
 
@@ -29,6 +32,8 @@ export const useUserStore = defineStore('user', {
     permissions: (state) => state.userInfo?.permissions ?? [],
     nickname: (state) => state.userInfo?.nickname ?? '',
     avatar: (state) => state.userInfo?.avatar ?? '',
+    tenantName: (state) => state.userInfo?.tenantName ?? '',
+    tenantId: (state) => state.userInfo?.tenantId ?? 0,
     isAdmin: (state) => (state.userInfo?.roles ?? []).includes('admin'),
 
     /**
@@ -58,11 +63,13 @@ export const useUserStore = defineStore('user', {
   },
 
   actions: {
-    /** 登录：成功后仅保存 token，用户信息由路由守卫拉取 */
+    /** 登录：成功后保存 token 与租户上下文，用户信息由路由守卫拉取 */
     async login(params: LoginParams) {
       const result = await loginApi(params)
       this.token = result.token
+      this.tenantCode = params.tenantCode
       setToken(result.token)
+      setTenantCode(params.tenantCode)
       return result
     },
 
@@ -91,10 +98,11 @@ export const useUserStore = defineStore('user', {
       }
     },
 
-    /** 清空登录态（token + 用户信息） */
+    /** 清空登录态（token + 用户信息）；保留最近一次租户编码，便于下次登录自动回填 */
     resetState() {
       this.token = ''
       this.userInfo = null
+      this.tenantCode = getTenantCode()
       removeToken()
     },
   },

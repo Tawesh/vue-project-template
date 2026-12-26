@@ -2,6 +2,8 @@ import type { CommonStatus } from './user'
 
 export interface SysRole {
   id: number
+  /** 所属租户 */
+  tenantId: number
   name: string
   code: string
   description: string
@@ -57,6 +59,8 @@ export interface MenuPayload {
 
 export interface SysDict {
   id: number
+  /** 所属租户 */
+  tenantId: number
   dictName: string
   dictType: string
   status: CommonStatus

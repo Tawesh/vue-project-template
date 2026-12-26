@@ -8,6 +8,8 @@ export const STORAGE_PREFIX = 'vue-admin-template:'
 
 export const STORAGE_KEYS = {
   TOKEN: 'token',
+  /** 当前（或最近一次）登录的租户编码 */
+  TENANT_CODE: 'tenant-code',
   THEME: 'theme',
   SIDEBAR_COLLAPSED: 'sidebar-collapsed',
 } as const

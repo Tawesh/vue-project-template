@@ -16,19 +16,34 @@ export function nowText(): string {
   return dayjs().format('YYYY-MM-DD HH:mm:ss')
 }
 
-export function tokenFor(userId: number): string {
-  return 'mock-token.' + userId + '.' + Math.random().toString(36).slice(2, 12)
+export interface MockTokenPayload {
+  tenantId: number
+  userId: number
 }
 
-export function parseToken(token: string): number | null {
-  const matched = /^mock-token\.(\d+)\./.exec(token)
-  return matched?.[1] ? Number(matched[1]) : null
+/** token 格式：mock-token.<tenantId>.<userId>.<random>，租户上下文随 token 传递 */
+export function tokenFor(tenantId: number, userId: number): string {
+  return 'mock-token.' + tenantId + '.' + userId + '.' + Math.random().toString(36).slice(2, 12)
 }
 
-/** 校验登录态，失败抛出 MockError(401)，由 dispatcher 统一转为业务错误响应 */
+export function parseToken(token: string): MockTokenPayload | null {
+  const matched = /^mock-token\.(\d+)\.(\d+)\./.exec(token)
+  if (!matched?.[1] || !matched[2]) return null
+  return { tenantId: Number(matched[1]), userId: Number(matched[2]) }
+}
+
+/** 校验登录态与租户状态，失败抛出 MockError(401)，由 dispatcher 统一转为业务错误响应 */
 export function requireAuth(ctx: MockContext): MockUser {
-  const userId = parseToken(ctx.token)
-  const user = userId ? db.users.find((item) => item.id === userId) : undefined
+  const payload = parseToken(ctx.token)
+  const tenant = payload
+    ? db.tenants.find((item) => item.id === payload.tenantId && item.status === 1)
+    : undefined
+  if (!payload || !tenant) {
+    throw new MockError('登录状态已失效，请重新登录', 401)
+  }
+  const user = db.users.find(
+    (item) => item.id === payload.userId && item.tenantId === payload.tenantId,
+  )
   if (!user) {
     throw new MockError('登录状态已失效，请重新登录', 401)
   }

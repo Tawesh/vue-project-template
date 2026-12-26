@@ -143,6 +143,10 @@ async function handleChangePassword(): Promise<void> {
               <span>{{ userStore.userInfo?.phone || '未填写手机号' }}</span>
             </li>
             <li>
+              <AppIcon name="BusinessOutline" :size="15" />
+              <span>{{ userStore.tenantName || userStore.tenantCode || '未知租户' }}（{{ userStore.tenantCode || '-' }}）</span>
+            </li>
+            <li>
               <AppIcon name="ShieldOutline" :size="15" />
               <span>{{ isAdmin ? '拥有全部菜单与操作权限' : '权限由所属角色决定' }}</span>
             </li>

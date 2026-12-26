@@ -71,7 +71,8 @@ function toMenuOptions(nodes: MenuNode[]): MenuOption[] {
   return nodes.map((node) => ({
     key: node.key,
     label: node.label,
-    icon: node.icon ? () => h(AppIcon, { name: node.icon, size: 18 }) : undefined,
+    // 使用 1em 让图标跟随 Naive 菜单的 icon-size / collapsed-icon-size 自适应缩放
+    icon: node.icon ? () => h(AppIcon, { name: node.icon, size: '1em' }) : undefined,
     children: node.children ? toMenuOptions(node.children) : undefined,
   }))
 }
@@ -93,6 +94,7 @@ function handleSelect(key: string | number): void {
         :value="activeMenu"
         :options="menuOptions"
         :collapsed="appStore.sidebarCollapsed"
+        :icon-size="18"
         :collapsed-width="64"
         :collapsed-icon-size="20"
         :indent="20"
@@ -128,17 +130,13 @@ function handleSelect(key: string | number): void {
     padding: 8px 0 12px;
   }
 
+  // 不覆盖 Naive 菜单的水平外边距：收起态图标的居中依赖菜单内部按 collapsedWidth 计算的 padding-left
   :deep(.n-menu-item-content) {
     border-radius: 8px;
-    margin: 0 8px;
   }
 
   :deep(.n-menu-item-content-header) {
     font-size: 14px;
-  }
-
-  :deep(.n-menu--collapsed .n-menu-item-content) {
-    margin: 0 8px;
   }
 
   &__footer {

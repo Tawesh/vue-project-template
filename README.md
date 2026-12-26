@@ -4,6 +4,7 @@
 
 ## 功能特性
 
+- **多租户登录**：登录页选择所属租户，token 携带租户上下文，请求头自动附带 `X-Tenant-Code`，Mock 按租户隔离用户 / 角色 / 字典数据
 - **权限体系**：登录态管理、动态路由（按 `meta.permission` / `meta.roles` 过滤）、侧边栏动态菜单、按钮级权限指令 `v-permission` / `v-role`
 - **完整示例**：工作台（统计卡片 + ECharts 折线图 / 环形图 + 待办 + 快捷操作 + 动态）、用户管理、角色管理（含权限树分配）、菜单管理（树形表格）、字典管理、个人中心
 - **列表页规范**：统一的筛选区、工具栏、分页表格、弹窗表单，配合 `useTable` 减少重复代码
@@ -52,13 +53,24 @@ npm run preview
 
 ## 演示账号
 
+登录时需选择租户。内置 3 个租户种子：`default`（默认租户，启用）、`demo`（演示租户，启用）、`paused`（已停用，用于验证停用提示）。
+
+**默认租户 `default`**
+
 | 账号 | 密码 | 角色 | 权限范围 |
 | --- | --- | --- | --- |
 | `admin` | `admin123` | 超级管理员 | 通配权限 `*:*:*`，可访问全部菜单与按钮 |
 | `operator` | `operator123` | 运营人员 | 工作台、用户管理（列表 / 新增 / 编辑）、字典管理 |
 | `user` | `user123` | 普通用户 | 仅工作台 |
 
-> 登录页底部提供演示账号快捷填充。Mock 数据保存在内存中，刷新页面后恢复初始状态。
+**演示租户 `demo`**（同名账号与默认租户完全隔离）
+
+| 账号 | 密码 | 角色 | 权限范围 |
+| --- | --- | --- | --- |
+| `admin` | `admin123` | 超级管理员 | 通配权限 `*:*:*`（演示租户数据） |
+| `operator` | `operator123` | 运营人员 | 工作台、用户管理、字典管理（演示租户数据） |
+
+> 登录页会按所选租户展示演示账号并支持点击填充（仅 `VITE_USE_MOCK=true` 时展示）。Mock 数据保存在内存中，刷新页面后恢复初始状态。
 
 ## 环境变量
 
@@ -147,34 +159,42 @@ vue-project-template/
 - 按钮级权限：`v-permission="'system:user:add'"`（可传数组，满足任意一个即显示）、`v-role="'admin'"`；逻辑中可使用 `usePermission()` 或 `userStore.hasPermission()`。
 - 新增或调整菜单权限后，需要同步调整 `src/router/routes/modules/`、Mock 的 `seedMenus` 与 `roles.menuIds`（或真实后端的菜单 / 角色配置）。
 
-### 2. Mock 方案
+### 2. 多租户
+
+- **登录参数**：`POST /auth/login` 入参为 `{ tenantCode, username, password }`；租户列表由 `GET /auth/tenants` 提供（无需登录，仅返回启用租户）。
+- **上下文传递**：token 携带租户与用户身份（Mock 格式 `mock-token.<tenantId>.<userId>.<random>`）；`request` 拦截器自动附加 `X-Tenant-Code` 请求头，真实后端可据此校验租户；`userStore.tenantCode` 与 `localStorage` 记录最近一次登录租户，登录页自动回填。
+- **用户信息**：`/auth/userinfo` 返回 `tenantId / tenantCode / tenantName`，顶栏用户下拉与个人中心展示当前租户。
+- **Mock 数据隔离**：`db.ts` 中用户、角色、字典均带 `tenantId`，系统管理接口只读写当前登录租户的数据；菜单为平台级共享配置，通过租户内角色的 `menuIds` 控制可见范围。每个租户的内置 `admin` 账号与 `admin` 角色受保护，不可删除 / 禁用 / 改权限。
+- **真实后端对接**：后端可从 token 解析租户，或读取 `X-Tenant-Code` 请求头；所有租户内查询需按租户过滤，保持与 Mock 相同的字段与语义。
+
+### 3. Mock 方案
 
 - `VITE_USE_MOCK=true` 时，axios 使用自定义 adapter 动态加载 `src/mock`，不发真实网络请求。
 - 统一响应 `{ code, message, data }`；`src/utils/request.ts` 自动解包，业务代码 `await getUserPage(...)` 直接拿到 `data`，失败时自动弹出 `message.error` 并 reject `ApiError`。
-- `src/mock/db.ts` 含 20 条菜单（目录 / 菜单 / 按钮）、3 个角色、15 个用户、6 个字典种子数据，并带业务校验（内置 admin 不可禁用 / 删除、角色被用户占用不可删除、菜单有子级不可删除等）。
+- `src/mock/db.ts` 含 3 个租户、20 条平台菜单（目录 / 菜单 / 按钮），默认租户 3 个角色 / 15 个用户 / 6 个字典，演示租户 2 个角色 / 3 个用户 / 2 个字典，并带业务校验（租户内置 admin 不可禁用 / 删除 / 改权限、角色被用户占用不可删除、菜单有子级不可删除等）。
 - 新增接口时在 `src/mock/modules/` 编写 `MockRoute` 并聚合到 `modules/index.ts`。
 
-### 3. 请求封装
+### 4. 请求封装
 
 - `src/utils/request.ts` 导出 `request`（已解包返回值）与 `axiosInstance`。
 - 自动携带 `Authorization: Bearer <token>`，`code === 401` 或 HTTP 401 时清理登录态并跳转登录页（带 `redirect` 参数）。
 - 请求配置支持 `showError: false` 关闭自动错误提示；`request.download(url, params, filename)` 用于文件下载。
 
-### 4. 页面缓存
+### 5. 页面缓存
 
 - 路由 `meta.keepAlive: true` 且页面组件 `defineOptions({ name: 'Xxx' })` 与路由 `name` 完全一致时生效；`tabsStore.cachedViews` 由标签页自动维护。
 
-### 5. 主题与样式
+### 6. 主题与样式
 
 - 亮 / 暗主题通过 `html.dark` 类切换，颜色统一使用 `src/assets/styles/variables.scss` 中的 CSS 变量（如 `--app-text`、`--app-border`、`--app-card-bg`）。
 - 全局工具类：`.page`、`.app-card`、`.filter-card`、`.table-card`、`.table-toolbar`、`.filter-form`、`.table-actions`。
 - Naive UI 组件在模板中自动按需引入；**在 `h()` render 函数中使用的 Naive 组件需显式 import**（如 `NButton`、`NTag`）。
 
-### 6. 图标
+### 7. 图标
 
 - 图标统一通过 `<AppIcon name="PeopleOutline" :size="16" />` 使用，名称必须在 `src/components/AppIcon/icons.ts` 的白名单中注册；菜单管理表单的图标下拉也来自该白名单。
 
-### 7. 版本号
+### 8. 版本号
 
 - 唯一来源为 `package.json` 的 `version` 字段（当前 `1.0.0`）；`vite.config.ts` 在构建 / 开发时通过 `define` 注入全局常量 `__APP_VERSION__`。
 - 业务代码统一使用 `src/constants/app.ts` 导出的 `APP_VERSION` 常量（如 `import { APP_VERSION } from '@/constants'`），禁止硬编码版本号。

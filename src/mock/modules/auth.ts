@@ -1,11 +1,13 @@
-import type { UserInfo } from '@/types'
+import type { TenantOption, UserInfo } from '@/types'
 import { db, type MockUser } from '../db'
 import type { MockRoute } from '../types'
 import { fail, nowText, ok, requireAuth, tokenFor } from '../utils'
 
 /** 根据用户与角色计算登录用户信息（角色编码 + 权限标识集合） */
 export function buildUserInfo(user: MockUser): UserInfo {
-  const roles = db.roles.filter((role) => user.roleIds.includes(role.id) && role.status === 1)
+  const roles = db.roles.filter(
+    (role) => role.tenantId === user.tenantId && user.roleIds.includes(role.id) && role.status === 1,
+  )
   const roleCodes = roles.map((role) => role.code)
 
   let permissions: string[]
@@ -23,8 +25,13 @@ export function buildUserInfo(user: MockUser): UserInfo {
     )
   }
 
+  const tenant = db.tenants.find((item) => item.id === user.tenantId)
+
   return {
     id: user.id,
+    tenantId: user.tenantId,
+    tenantCode: tenant?.code ?? '',
+    tenantName: tenant?.name ?? '',
     username: user.username,
     nickname: user.nickname,
     avatar: '',
@@ -36,18 +43,34 @@ export function buildUserInfo(user: MockUser): UserInfo {
 }
 
 export const authRoutes: MockRoute[] = [
-  // 登录
+  // 可用租户列表（登录页租户选择）
+  {
+    method: 'get',
+    url: '/auth/tenants',
+    handler: () => {
+      const list: TenantOption[] = db.tenants
+        .filter((item) => item.status === 1)
+        .map((item) => ({ id: item.id, code: item.code, name: item.name }))
+      return ok(list)
+    },
+  },
+  // 登录：按「租户编码 + 用户名」定位账号
   {
     method: 'post',
     url: '/auth/login',
     handler: (ctx) => {
-      const { username, password } = ctx.body
-      if (!username || !password) return fail('请输入用户名和密码')
-      const user = db.users.find((item) => item.username === username)
+      const { tenantCode, username, password } = ctx.body
+      if (!tenantCode || !username || !password) return fail('请选择租户并输入用户名和密码')
+      const tenant = db.tenants.find((item) => item.code === tenantCode)
+      if (!tenant) return fail('租户不存在，请检查租户编码')
+      if (tenant.status !== 1) return fail('租户已停用，请联系平台管理员')
+      const user = db.users.find(
+        (item) => item.tenantId === tenant.id && item.username === username,
+      )
       if (!user || user.password !== password) return fail('用户名或密码错误')
       if (user.status !== 1) return fail('账号已被禁用，请联系管理员')
       user.lastLoginTime = nowText()
-      return ok({ token: tokenFor(user.id) }, '登录成功')
+      return ok({ token: tokenFor(tenant.id, user.id) }, '登录成功')
     },
   },
   // 退出登录

@@ -7,7 +7,8 @@
 - 技术栈：Vue 3.5（`<script setup lang="ts">`）+ Vite 8 + TypeScript 6 + Naive UI 2.45 + Pinia 4 + Vue Router 4 + Axios + ECharts 6。
 - 包管理器：npm。常用命令：`npm run dev`、`npm run type-check`、`npm run build`、`npm run preview`。
 - 开发环境默认开启内置 Mock（`.env.development` 中 `VITE_USE_MOCK=true`），无需后端即可完整体验。
-- 演示账号：`admin/admin123`（全部权限）、`operator/operator123`（部分权限）、`user/user123`（仅工作台）。
+- 多租户：登录需选择租户（默认租户 `default`、演示租户 `demo`），租户编码随 token 与 `X-Tenant-Code` 请求头传递，Mock 按 `tenantId` 隔离用户 / 角色 / 字典数据。
+- 演示账号：默认租户 `admin/admin123`（全部权限）、`operator/operator123`（部分权限）、`user/user123`（仅工作台）；演示租户 `admin/admin123`、`operator/operator123`（数据独立）。
 
 ## 2. 目录职责
 
@@ -104,6 +105,7 @@ const emit = defineEmits<{ success: [] }>()
 
 ### 4.4 修改登录 / 权限逻辑
 
+- 多租户：登录入参含 `tenantCode`（`GET /auth/tenants` 获取启用租户）；`src/utils/auth.ts` 维护 `token` 与最近一次 `tenantCode` 的存储；`src/utils/request.ts` 自动附带 `X-Tenant-Code`；`userStore.userInfo` 含 `tenantId / tenantCode / tenantName`；Mock 中所有租户级数据（用户 / 角色 / 字典）必须带 `tenantId` 并按 `requireAuth(ctx).tenantId` 过滤，菜单为平台级共享配置；内置 `admin` 账号与 `admin` 角色按租户分别保护；
 - 路由过滤：`src/stores/modules/permission.ts` 的 `canAccessRoute` / `filterAsyncRoutes`；
 - 动态路由注册与登录态校验：`src/router/guard.ts`；404 兜底路由静态注册在 `src/router/routes/index.ts`，守卫注册完动态路由后会按原地址重新匹配；
 - 登录 / 用户信息 / 退出：`src/stores/modules/user.ts` 与 `src/api/modules/auth.ts`；

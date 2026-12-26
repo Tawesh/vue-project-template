@@ -12,7 +12,14 @@ const userStore = useUserStore()
 const tabsStore = useTabsStore()
 const permissionStore = usePermissionStore()
 
-const options: DropdownOption[] = [
+const options = computed<DropdownOption[]>(() => [
+  {
+    key: 'tenant',
+    label: '当前租户：' + (userStore.tenantName || userStore.tenantCode || '未选择'),
+    disabled: true,
+    icon: () => h(AppIcon, { name: 'BusinessOutline', size: 16 }),
+  },
+  { type: 'divider', key: 'divider-tenant' },
   {
     label: '个人中心',
     key: 'profile',
@@ -24,7 +31,7 @@ const options: DropdownOption[] = [
     key: 'logout',
     icon: () => h(AppIcon, { name: 'LogOutOutline', size: 16 }),
   },
-]
+])
 
 const roleLabel = computed(() => {
   const roles = userStore.roles

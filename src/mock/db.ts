@@ -1,11 +1,27 @@
 import dayjs from 'dayjs'
 import type { CommonStatus, SysDict, SysMenu, SysRole, SysUser } from '@/types'
 
+/** Mock 租户 */
+export interface MockTenant {
+  id: number
+  code: string
+  name: string
+  status: CommonStatus
+}
+
 /** Mock 用户（内部数据含密码，接口返回前需剔除） */
 export type MockUser = SysUser & { password: string }
 
 const now = dayjs()
 const timeAgo = (days: number): string => now.subtract(days, 'day').format('YYYY-MM-DD HH:mm:ss')
+
+/* ------------------------------ 租户种子数据 ------------------------------ */
+
+const seedTenants: MockTenant[] = [
+  { id: 1, code: 'default', name: '默认租户', status: 1 },
+  { id: 2, code: 'demo', name: '演示租户', status: 1 },
+  { id: 3, code: 'paused', name: '已停用租户', status: 0 },
+]
 
 /* ------------------------------ 菜单/权限种子数据 ------------------------------ */
 
@@ -23,6 +39,7 @@ function button(id: number, parentId: number, name: string, permission: string, 
   }
 }
 
+/** 菜单为平台级配置，各租户共享，通过角色 menuIds 控制可见范围 */
 const seedMenus: SysMenu[] = [
   {
     id: 1,
@@ -127,8 +144,10 @@ const allMenuIds = seedMenus.map((item) => item.id)
 /* ------------------------------ 角色种子数据 ------------------------------ */
 
 const seedRoles: SysRole[] = [
+  // 默认租户（default）
   {
     id: 1,
+    tenantId: 1,
     name: '超级管理员',
     code: 'admin',
     description: '拥有系统全部菜单与操作权限',
@@ -139,6 +158,7 @@ const seedRoles: SysRole[] = [
   },
   {
     id: 2,
+    tenantId: 1,
     name: '运营人员',
     code: 'operator',
     description: '可访问工作台、维护用户信息与查看字典',
@@ -150,6 +170,7 @@ const seedRoles: SysRole[] = [
   },
   {
     id: 3,
+    tenantId: 1,
     name: '普通用户',
     code: 'common',
     description: '仅可访问工作台',
@@ -157,6 +178,29 @@ const seedRoles: SysRole[] = [
     status: 1,
     menuIds: [1],
     createTime: timeAgo(120),
+  },
+  // 演示租户（demo）：与默认租户隔离，角色、用户、字典均为独立数据
+  {
+    id: 101,
+    tenantId: 2,
+    name: '超级管理员',
+    code: 'admin',
+    description: '演示租户超级管理员',
+    sort: 1,
+    status: 1,
+    menuIds: [...allMenuIds],
+    createTime: timeAgo(90),
+  },
+  {
+    id: 102,
+    tenantId: 2,
+    name: '运营人员',
+    code: 'operator',
+    description: '演示租户运营人员',
+    sort: 2,
+    status: 1,
+    menuIds: [1, 2, 3, 4, 5, 17],
+    createTime: timeAgo(80),
   },
 ]
 
@@ -192,43 +236,60 @@ const seedUserConfigs: SeedUser[] = [
   { username: 'sunpeng', nickname: '孙鹏', email: 'sunpeng@example.com', phone: '13800000015', roleIds: [2], days: 8 },
 ]
 
-const seedUsers: MockUser[] = seedUserConfigs.map((item, index) => ({
-  id: index + 1,
-  username: item.username,
-  nickname: item.nickname,
-  password: item.password ?? '123456',
-  email: item.email,
-  phone: item.phone,
-  status: item.status ?? 1,
-  roleIds: item.roleIds,
-  remark: item.remark ?? '',
-  createTime: timeAgo(item.days),
-  lastLoginTime: index < 3 ? timeAgo(0) : timeAgo(Math.floor(item.days / 3)),
-}))
+const demoUserConfigs: SeedUser[] = [
+  { username: 'admin', nickname: '演示租户管理员', password: 'admin123', email: 'admin@demo.example.com', phone: '13900000001', roleIds: [101], remark: '演示租户内置管理员', days: 90 },
+  { username: 'operator', nickname: '演示运营专员', password: 'operator123', email: 'operator@demo.example.com', phone: '13900000002', roleIds: [102], remark: '演示租户运营账号', days: 60 },
+  { username: 'chenxi', nickname: '陈曦', email: 'chenxi@demo.example.com', phone: '13900000003', roleIds: [102], days: 20 },
+]
+
+function toMockUsers(configs: SeedUser[], tenantId: number, idOffset: number): MockUser[] {
+  return configs.map((item, index) => ({
+    id: idOffset + index,
+    tenantId,
+    username: item.username,
+    nickname: item.nickname,
+    password: item.password ?? '123456',
+    email: item.email,
+    phone: item.phone,
+    status: item.status ?? 1,
+    roleIds: item.roleIds,
+    remark: item.remark ?? '',
+    createTime: timeAgo(item.days),
+    lastLoginTime: index < 3 ? timeAgo(0) : timeAgo(Math.floor(item.days / 3)),
+  }))
+}
+
+const seedUsers: MockUser[] = [
+  ...toMockUsers(seedUserConfigs, 1, 1),
+  ...toMockUsers(demoUserConfigs, 2, 101),
+]
 
 /* ------------------------------ 字典种子数据 ------------------------------ */
 
 const seedDicts: SysDict[] = [
-  { id: 1, dictName: '用户性别', dictType: 'user_gender', status: 1, remark: '用户性别枚举', createTime: timeAgo(180) },
-  { id: 2, dictName: '用户状态', dictType: 'user_status', status: 1, remark: '用户账号启用状态', createTime: timeAgo(175) },
-  { id: 3, dictName: '菜单类型', dictType: 'menu_type', status: 1, remark: '目录 / 菜单 / 按钮', createTime: timeAgo(170) },
-  { id: 4, dictName: '公告类型', dictType: 'notice_type', status: 1, remark: '通知 / 公告 / 提醒', createTime: timeAgo(160) },
-  { id: 5, dictName: '订单状态', dictType: 'order_status', status: 1, remark: '订单流转状态', createTime: timeAgo(150) },
-  { id: 6, dictName: '支付方式', dictType: 'pay_method', status: 0, remark: '暂未启用', createTime: timeAgo(140) },
+  { id: 1, tenantId: 1, dictName: '用户性别', dictType: 'user_gender', status: 1, remark: '用户性别枚举', createTime: timeAgo(180) },
+  { id: 2, tenantId: 1, dictName: '用户状态', dictType: 'user_status', status: 1, remark: '用户账号启用状态', createTime: timeAgo(175) },
+  { id: 3, tenantId: 1, dictName: '菜单类型', dictType: 'menu_type', status: 1, remark: '目录 / 菜单 / 按钮', createTime: timeAgo(170) },
+  { id: 4, tenantId: 1, dictName: '公告类型', dictType: 'notice_type', status: 1, remark: '通知 / 公告 / 提醒', createTime: timeAgo(160) },
+  { id: 5, tenantId: 1, dictName: '订单状态', dictType: 'order_status', status: 1, remark: '订单流转状态', createTime: timeAgo(150) },
+  { id: 6, tenantId: 1, dictName: '支付方式', dictType: 'pay_method', status: 0, remark: '暂未启用', createTime: timeAgo(140) },
+  { id: 101, tenantId: 2, dictName: '订单状态', dictType: 'order_status', status: 1, remark: '演示租户订单状态', createTime: timeAgo(70) },
+  { id: 102, tenantId: 2, dictName: '支付方式', dictType: 'pay_method', status: 1, remark: '演示租户支付方式', createTime: timeAgo(60) },
 ]
 
 /* ------------------------------ 可变数据库（内存态，刷新后重置） ------------------------------ */
 
 export const db = {
+  tenants: seedTenants,
   users: seedUsers,
   roles: seedRoles,
   menus: seedMenus,
   dicts: seedDicts,
   ids: {
-    user: 100,
-    role: 100,
+    user: 1000,
+    role: 1000,
     menu: 100,
-    dict: 100,
+    dict: 1000,
   },
 }
 

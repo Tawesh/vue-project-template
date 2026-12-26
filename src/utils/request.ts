@@ -1,7 +1,7 @@
 import axios, { type AxiosAdapter, type AxiosRequestConfig, type AxiosResponse } from 'axios'
 import { HTTP_ERROR_MESSAGES, SUCCESS_CODE, UNAUTHORIZED_CODE } from '@/constants'
 import { message } from '@/plugins/naive'
-import { getToken, removeToken } from './auth'
+import { getTenantCode, getToken, removeToken } from './auth'
 import { downloadBlob, getFileNameFromDisposition } from './download'
 import type { ApiResponse } from '@/types'
 
@@ -55,6 +55,11 @@ service.interceptors.request.use((config) => {
   const token = getToken()
   if (token) {
     config.headers.Authorization = 'Bearer ' + token
+  }
+  // 多租户上下文：真实后端可据此校验/切换租户，Mock 以 token 中的租户为准
+  const tenantCode = getTenantCode()
+  if (tenantCode) {
+    config.headers['X-Tenant-Code'] = tenantCode
   }
   return config
 })

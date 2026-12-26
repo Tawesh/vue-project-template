@@ -1,5 +1,10 @@
 import { request } from '@/utils/request'
-import type { LoginParams, LoginResult, ProfilePayload, UserInfo } from '@/types'
+import type { LoginParams, LoginResult, ProfilePayload, TenantOption, UserInfo } from '@/types'
+
+/** 可用租户列表（登录页租户选择，无需登录） */
+export function getTenantsApi(): Promise<TenantOption[]> {
+  return request.get<TenantOption[]>('/auth/tenants', { showError: false })
+}
 
 /** 登录 */
 export function loginApi(data: LoginParams): Promise<LoginResult> {
